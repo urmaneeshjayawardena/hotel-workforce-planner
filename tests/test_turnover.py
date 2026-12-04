@@ -73,3 +73,18 @@ def test_partial_sums_need_at_least_one_term():
         turnover.partial_sum(0.8, 0)
     with pytest.raises(ValueError):
         turnover.partial_sums(0.8, 0)
+
+
+def test_department_table_matches_problem_statement():
+    rows = turnover.department_tenures()
+
+    assert [row.department for row in rows] == ["kitchen", "front desk", "housekeeping"]
+    assert [row.retention for row in rows] == [0.70, 0.80, 0.90]
+    assert [round(row.tenure, 2) for row in rows] == [3.33, 5.00, 10.00]
+    assert [row.terms_for_99 for row in rows] == [13, 21, 44]
+
+
+def test_department_table_accepts_custom_rates():
+    [row] = turnover.department_tenures({"spa": 0.5})
+
+    assert row == turnover.DepartmentTenure("spa", 0.5, 2.0, 7)
