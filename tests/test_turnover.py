@@ -1,6 +1,7 @@
 import pytest
 
-from hotel_workforce import turnover
+from hotel_workforce import cost, turnover
+from hotel_workforce.params import from_rooms
 
 
 @pytest.mark.parametrize("r, tenure", [(0.7, 10 / 3), (0.8, 5), (0.9, 10), (0, 1)])
@@ -88,3 +89,44 @@ def test_department_table_accepts_custom_rates():
     [row] = turnover.department_tenures({"spa": 0.5})
 
     assert row == turnover.DepartmentTenure("spa", 0.5, 2.0, 7)
+
+
+def test_yearly_hires_replace_the_share_that_leaves():
+    assert turnover.yearly_hires(20, 0.9) == pytest.approx(2)
+    assert turnover.yearly_hires(0, 0.7) == 0
+    with pytest.raises(ValueError):
+        turnover.yearly_hires(-1, 0.8)
+    with pytest.raises(ValueError):
+        turnover.yearly_hires(10, 1)
+
+
+def test_housekeeping_example_from_problem_statement():
+    result = turnover.housekeeping_turnover(
+        from_rooms(60), retention=0.8, cost_per_hire_lkr=50_000
+    )
+
+    assert result.staff == pytest.approx(14.4)
+    assert result.hires_per_year == pytest.approx(2.88)
+    assert round(result.hires_per_year) == 3
+    assert result.annual_cost_lkr == pytest.approx(144_000)
+
+
+@pytest.mark.parametrize("rooms", [15, 60, 150])
+def test_housekeeping_defaults_use_housekeeping_retention(rooms):
+    params = from_rooms(rooms)
+    result = turnover.housekeeping_turnover(params)
+
+    assert result.retention == turnover.DEPARTMENT_RETENTION["housekeeping"]
+    assert result.cost_per_hire_lkr == turnover.DEFAULT_COST_PER_HIRE_LKR
+    assert result.hires_per_year == pytest.approx(cost.optimise(params).x * 0.1)
+
+
+def test_turnover_cost_grows_with_the_hotel():
+    small, large = (turnover.housekeeping_turnover(from_rooms(r)) for r in (15, 150))
+
+    assert large.annual_cost_lkr == pytest.approx(10 * small.annual_cost_lkr)
+
+
+def test_negative_cost_per_hire_is_rejected():
+    with pytest.raises(ValueError):
+        turnover.housekeeping_turnover(from_rooms(60), cost_per_hire_lkr=-1)

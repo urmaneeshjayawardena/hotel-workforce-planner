@@ -9,12 +9,19 @@ a finite sum when |r| < 1.
 import math
 from dataclasses import dataclass
 
+from . import cost
+from .params import HotelParams
+
 # Yearly retention rates from the problem statement. Kitchens lose staff fastest.
 DEPARTMENT_RETENTION = {
     "kitchen": 0.70,
     "front desk": 0.80,
     "housekeeping": 0.90,
 }
+
+# The problem asks for our own figure here. This is a round placeholder for
+# advertising, interviewing and training one replacement; override it per hotel.
+DEFAULT_COST_PER_HIRE_LKR = 100_000
 
 
 @dataclass(frozen=True)
@@ -25,6 +32,20 @@ class DepartmentTenure:
     retention: float
     tenure: float
     terms_for_99: int
+
+
+@dataclass(frozen=True)
+class TurnoverCost:
+    """Replacement hires a year for a team and what they cost, in LKR."""
+
+    staff: float
+    retention: float
+    hires_per_year: float
+    cost_per_hire_lkr: float
+
+    @property
+    def annual_cost_lkr(self) -> float:
+        return self.hires_per_year * self.cost_per_hire_lkr
 
 
 def converges(r: float) -> bool:
@@ -92,6 +113,35 @@ def department_tenures(
         )
         for name, r in retention.items()
     ]
+
+
+def yearly_hires(staff: float, r: float) -> float:
+    """Leavers to replace each year: the (1 - r) share of the team that does not stay."""
+    _check_retention(r)
+    if staff < 0:
+        raise ValueError("staff must not be negative")
+    return staff * (1 - r)
+
+
+def housekeeping_turnover(
+    params: HotelParams,
+    retention: float = DEPARTMENT_RETENTION["housekeeping"],
+    cost_per_hire_lkr: float = DEFAULT_COST_PER_HIRE_LKR,
+) -> TurnoverCost:
+    """Yearly hires and turnover cost for the x* housekeepers the cost model recommends.
+
+    x* is kept unrounded, as in the problem statement, so the hires are an
+    expected count: R = 60 with r = 0.8 gives 14.4 * 0.2 = 2.88, about 3 a year.
+    """
+    if cost_per_hire_lkr < 0:
+        raise ValueError("cost per hire must not be negative")
+    staff = cost.optimise(params).x
+    return TurnoverCost(
+        staff=staff,
+        retention=retention,
+        hires_per_year=yearly_hires(staff, retention),
+        cost_per_hire_lkr=cost_per_hire_lkr,
+    )
 
 
 def _check_terms(n: int) -> None:
