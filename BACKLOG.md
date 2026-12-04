@@ -21,7 +21,7 @@ commit that delivers the item.
 - [x] Compute partial sums `Sn` and the number of terms needed for 99% (`r^n ≤ 0.01`)
 - [x] Add default department retention rates (kitchen, front desk, housekeeping)
 - [x] Estimate yearly hires and turnover cost from `x*` and a configurable cost per hire
-- [ ] Add the turnover section to the command-line report
+- [x] Add the turnover section to the command-line report
 
 ## Section 3: Transforms (seasonality)
 
