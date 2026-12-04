@@ -17,7 +17,7 @@ The full problem statement is in [`docs/Hotel_Problem.pdf`](docs/Hotel_Problem.p
 | Question | Maths | Status |
 | --- | --- | --- |
 | Cheapest mix of regular housekeepers and overtime hours | Differentiation (critical points, discriminant) | Done |
-| Waiters needed at each hour, and whether a fixed roster works | Integration | Planned |
+| Waiters needed at each hour, and whether a fixed roster works | Integration | Done |
 | How long staff stay and what turnover costs | Geometric series | Planned |
 | Months that need temporary staff | DFT, Fourier series, DCT | Planned |
 
@@ -54,7 +54,19 @@ Hotel with 60 rooms
 Housekeepers and overtime (thousand LKR per day)
   optimum: x* = 14.40, y* = 8.80, C = 246.40 (minimum, D = 20)
   whole plan: 14 housekeepers, 9 overtime hours, C = 247.00, penalty = 0.60
+
+Waiters across the day (12 hours from opening)
+  demand: w(t) = 4 + 11*t(12 - t)/36
+  peak: 15.00 waiters at t = 6 (maximum, w'' = -0.611)
+  total: 136.00 staff-hours, wage cost LKR 61,200
+  roster of 12 is not enough from t = 2.87 to 9.13
+  understaffed = 12.53, idle = 20.53 staff-hours (balance ok)
+  checks: SymPy 136, quad 136.00, trapezoid (32 strips) 135.91
 ```
+
+The waiter section works out the total staff-hours three ways (closed form, SymPy and
+`scipy.integrate.quad`) plus a hand-written trapezoid rule, and checks that
+`total − understaffed + idle` comes back to the `12n` hours the roster is paid for.
 
 ## Tests
 

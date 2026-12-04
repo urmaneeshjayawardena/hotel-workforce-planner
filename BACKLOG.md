@@ -13,7 +13,7 @@ commit that delivers the item.
 - [x] Add a hand-written trapezoid rule and show its error shrinking as strips increase
 - [x] Verify the staff-hour integral numerically with `scipy.integrate.quad`
 - [x] Verify the staff-hour integral exactly with SymPy
-- [ ] Add the waiter section to the command-line report
+- [x] Add the waiter section to the command-line report
 
 ## Section 2B: Sequences and series (turnover)
 
