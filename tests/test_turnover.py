@@ -25,3 +25,51 @@ def test_converges_only_inside_the_unit_interval(r, expected):
 def test_expected_tenure_rejects_rates_that_are_not_valid_retention(r):
     with pytest.raises(ValueError, match="diverges"):
         turnover.expected_tenure(r)
+
+
+@pytest.mark.parametrize("r", [0.7, 0.8, 0.9])
+@pytest.mark.parametrize("n", [1, 2, 5, 20])
+def test_partial_sum_formula_matches_adding_the_terms(r, n):
+    assert turnover.partial_sum(r, n) == pytest.approx(sum(r**k for k in range(n)))
+    assert turnover.partial_sums(r, n)[-1] == pytest.approx(turnover.partial_sum(r, n))
+
+
+def test_partial_sums_climb_toward_the_limit_without_passing_it():
+    sums = turnover.partial_sums(0.8, 50)
+
+    assert sums[:3] == pytest.approx([1, 1.8, 2.44])
+    assert all(earlier < later for earlier, later in zip(sums, sums[1:]))
+    assert all(s < turnover.expected_tenure(0.8) for s in sums)
+    assert sums[-1] == pytest.approx(5, abs=1e-4)
+
+
+@pytest.mark.parametrize("r, terms", [(0.7, 13), (0.8, 21), (0.9, 44)])
+def test_terms_for_99_percent_match_problem_table(r, terms):
+    n = turnover.terms_for_share(r)
+
+    assert n == terms
+    assert r**n <= 0.01 < r ** (n - 1)
+    assert turnover.partial_sum(r, n) >= 0.99 * turnover.expected_tenure(r)
+
+
+def test_terms_for_share_counts_an_exact_hit_as_enough():
+    # 0.1^2 is 0.010000000000000002 in floating point, just above 0.01.
+    assert turnover.terms_for_share(0.1) == 2
+
+
+def test_terms_for_share_with_other_shares_and_no_retention():
+    assert turnover.terms_for_share(0.5, share=0.75) == 2
+    assert turnover.terms_for_share(0) == 1
+
+
+@pytest.mark.parametrize("share", [0, 1, 1.5])
+def test_terms_for_share_rejects_shares_outside_zero_to_one(share):
+    with pytest.raises(ValueError):
+        turnover.terms_for_share(0.8, share)
+
+
+def test_partial_sums_need_at_least_one_term():
+    with pytest.raises(ValueError):
+        turnover.partial_sum(0.8, 0)
+    with pytest.raises(ValueError):
+        turnover.partial_sums(0.8, 0)

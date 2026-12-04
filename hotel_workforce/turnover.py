@@ -6,6 +6,8 @@ on. Expected years of service is 1 + r + r^2 + ... = 1/(1 - r), which only has
 a finite sum when |r| < 1.
 """
 
+import math
+
 
 def converges(r: float) -> bool:
     """Whether 1 + r + r^2 + ... has a finite sum: only when |r| < 1.
@@ -20,6 +22,48 @@ def expected_tenure(r: float) -> float:
     """Expected years of service, the sum to infinity 1/(1 - r)."""
     _check_retention(r)
     return 1 / (1 - r)
+
+
+def partial_sum(r: float, n: int) -> float:
+    """S_n = 1 + r + ... + r^(n-1) = (1 - r^n)/(1 - r): tenure counted over n years."""
+    _check_retention(r)
+    _check_terms(n)
+    return (1 - r**n) / (1 - r)
+
+
+def partial_sums(r: float, n: int) -> list[float]:
+    """S_1 to S_n added up term by term, to show them climbing toward 1/(1 - r)."""
+    _check_retention(r)
+    _check_terms(n)
+    sums, total, term = [], 0.0, 1.0
+    for _ in range(n):
+        total += term
+        sums.append(total)
+        term *= r
+    return sums
+
+
+def terms_for_share(r: float, share: float = 0.99) -> int:
+    """Smallest n with S_n at least `share` of the full sum.
+
+    S_n divided by 1/(1 - r) is 1 - r^n, so this is the first n with
+    r^n <= 1 - share. Counting up avoids ceil(log(...)) landing one too high
+    when r^n hits the limit exactly but rounds a hair above it.
+    """
+    _check_retention(r)
+    if not 0 < share < 1:
+        raise ValueError("share must be between 0 and 1")
+    remainder = 1 - share
+    n, tail = 0, 1.0
+    while tail > remainder and not math.isclose(tail, remainder):
+        tail *= r
+        n += 1
+    return n
+
+
+def _check_terms(n: int) -> None:
+    if n < 1:
+        raise ValueError("number of terms must be a positive integer")
 
 
 def _check_retention(r: float) -> None:
