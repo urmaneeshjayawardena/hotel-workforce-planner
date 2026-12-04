@@ -1,3 +1,5 @@
+import pytest
+
 from hotel_workforce.cli import build_report, main
 
 
@@ -36,3 +38,35 @@ def test_waiter_section_follows_housekeeping_after_a_blank_line():
 
     assert report.index("Housekeepers and overtime") < report.index("Waiters across the day")
     assert "\n\nWaiters across the day" in report
+
+
+def test_report_shows_department_tenure_table():
+    report = build_report(60)
+
+    assert "Staff turnover (expected tenure 1/(1 - r))" in report
+    assert "kitchen        0.70   3.33 yr             13" in report
+    assert "front desk     0.80   5.00 yr             21" in report
+    assert "housekeeping   0.90  10.00 yr             44" in report
+
+
+def test_report_shows_housekeeping_hires_and_cost():
+    report = build_report(60, cost_per_hire_lkr=50_000)
+
+    assert (
+        "housekeeping hires: 14.40 x (1 - 0.90) = 1.44 a year, "
+        "LKR 72,000 at LKR 50,000 per hire"
+    ) in report
+
+
+def test_cost_per_hire_option_reaches_the_report(capsys):
+    main(["--rooms", "60", "--cost-per-hire", "200000"])
+
+    assert "LKR 288,000 at LKR 200,000 per hire" in capsys.readouterr().out
+
+
+def test_negative_cost_per_hire_is_a_usage_error(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--cost-per-hire", "-5"])
+
+    assert exit_info.value.code == 2
+    assert "--cost-per-hire must not be negative" in capsys.readouterr().err

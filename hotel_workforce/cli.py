@@ -2,7 +2,7 @@
 
 import argparse
 
-from . import cost, waiters
+from . import cost, turnover, waiters
 from .params import HotelParams, from_rooms
 
 # The trapezoid error is 8A/n^2, under a quarter of a staff-hour at 32 strips
@@ -10,9 +10,16 @@ from .params import HotelParams, from_rooms
 TRAPEZOID_STRIPS = 32
 
 
-def build_report(rooms: int) -> str:
+def build_report(
+    rooms: int, cost_per_hire_lkr: float = turnover.DEFAULT_COST_PER_HIRE_LKR
+) -> str:
     params = from_rooms(rooms)
-    return "\n\n".join([_cost_section(params), _waiter_section(params)])
+    sections = [
+        _cost_section(params),
+        _waiter_section(params),
+        _turnover_section(params, cost_per_hire_lkr),
+    ]
+    return "\n\n".join(sections)
 
 
 def _cost_section(params: HotelParams) -> str:
@@ -68,11 +75,39 @@ def _shortfall_line(params: HotelParams) -> str:
     )
 
 
+def _turnover_section(params: HotelParams, cost_per_hire_lkr: float) -> str:
+    lines = [
+        "Staff turnover (expected tenure 1/(1 - r))",
+        f"  {'department':<14}{'r':>5}{'tenure':>10}{'terms for 99%':>15}",
+    ]
+    for row in turnover.department_tenures():
+        lines.append(
+            f"  {row.department:<14}{row.retention:>5.2f}"
+            f"{row.tenure:>7.2f} yr{row.terms_for_99:>15}"
+        )
+
+    housekeeping = turnover.housekeeping_turnover(params, cost_per_hire_lkr=cost_per_hire_lkr)
+    lines.append(
+        f"  housekeeping hires: {housekeeping.staff:.2f} x (1 - {housekeeping.retention:.2f}) "
+        f"= {housekeeping.hires_per_year:.2f} a year, "
+        f"LKR {housekeeping.annual_cost_lkr:,.0f} at LKR {cost_per_hire_lkr:,.0f} per hire"
+    )
+    return "\n".join(lines)
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description="Hotel workforce planner")
     parser.add_argument("--rooms", type=int, default=60, help="number of rooms R")
+    parser.add_argument(
+        "--cost-per-hire",
+        type=float,
+        default=turnover.DEFAULT_COST_PER_HIRE_LKR,
+        help="cost of replacing one member of staff, in LKR",
+    )
     args = parser.parse_args(argv)
-    print(build_report(args.rooms))
+    if args.cost_per_hire < 0:
+        parser.error("--cost-per-hire must not be negative")
+    print(build_report(args.rooms, args.cost_per_hire))
 
 
 if __name__ == "__main__":
