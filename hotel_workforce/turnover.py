@@ -7,6 +7,24 @@ a finite sum when |r| < 1.
 """
 
 import math
+from dataclasses import dataclass
+
+# Yearly retention rates from the problem statement. Kitchens lose staff fastest.
+DEPARTMENT_RETENTION = {
+    "kitchen": 0.70,
+    "front desk": 0.80,
+    "housekeeping": 0.90,
+}
+
+
+@dataclass(frozen=True)
+class DepartmentTenure:
+    """One row of the department tenure table."""
+
+    department: str
+    retention: float
+    tenure: float
+    terms_for_99: int
 
 
 def converges(r: float) -> bool:
@@ -59,6 +77,21 @@ def terms_for_share(r: float, share: float = 0.99) -> int:
         tail *= r
         n += 1
     return n
+
+
+def department_tenures(
+    retention: dict[str, float] = DEPARTMENT_RETENTION,
+) -> list[DepartmentTenure]:
+    """Expected tenure and terms for 99% for each department, in the order given."""
+    return [
+        DepartmentTenure(
+            department=name,
+            retention=r,
+            tenure=expected_tenure(r),
+            terms_for_99=terms_for_share(r),
+        )
+        for name, r in retention.items()
+    ]
 
 
 def _check_terms(n: int) -> None:
