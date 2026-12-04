@@ -84,6 +84,7 @@ hotel_workforce/
   params.py   parameters derived from R
   cost.py     Section 1: housekeeper and overtime optimisation
   waiters.py  Section 2A: waiter demand curve
+  turnover.py Section 2B: staff tenure and turnover
   cli.py      command-line report
 tests/        pytest suite
 docs/         original problem statement

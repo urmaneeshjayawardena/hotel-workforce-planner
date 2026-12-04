@@ -17,7 +17,7 @@ commit that delivers the item.
 
 ## Section 2B: Sequences and series (turnover)
 
-- [ ] Add a `turnover` module with expected tenure `1/(1 − r)` and a convergence check
+- [x] Add a `turnover` module with expected tenure `1/(1 − r)` and a convergence check
 - [ ] Compute partial sums `Sn` and the number of terms needed for 99% (`r^n ≤ 0.01`)
 - [ ] Add default department retention rates (kitchen, front desk, housekeeping)
 - [ ] Estimate yearly hires and turnover cost from `x*` and a configurable cost per hire
