@@ -13,15 +13,15 @@ commit that delivers the item.
 - [x] Add a hand-written trapezoid rule and show its error shrinking as strips increase
 - [x] Verify the staff-hour integral numerically with `scipy.integrate.quad`
 - [x] Verify the staff-hour integral exactly with SymPy
-- [ ] Add the waiter section to the command-line report
+- [x] Add the waiter section to the command-line report
 
 ## Section 2B: Sequences and series (turnover)
 
-- [ ] Add a `turnover` module with expected tenure `1/(1 − r)` and a convergence check
-- [ ] Compute partial sums `Sn` and the number of terms needed for 99% (`r^n ≤ 0.01`)
-- [ ] Add default department retention rates (kitchen, front desk, housekeeping)
-- [ ] Estimate yearly hires and turnover cost from `x*` and a configurable cost per hire
-- [ ] Add the turnover section to the command-line report
+- [x] Add a `turnover` module with expected tenure `1/(1 − r)` and a convergence check
+- [x] Compute partial sums `Sn` and the number of terms needed for 99% (`r^n ≤ 0.01`)
+- [x] Add default department retention rates (kitchen, front desk, housekeeping)
+- [x] Estimate yearly hires and turnover cost from `x*` and a configurable cost per hire
+- [x] Add the turnover section to the command-line report
 
 ## Section 3: Transforms (seasonality)
 

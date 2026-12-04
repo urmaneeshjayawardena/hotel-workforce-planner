@@ -17,8 +17,8 @@ The full problem statement is in [`docs/Hotel_Problem.pdf`](docs/Hotel_Problem.p
 | Question | Maths | Status |
 | --- | --- | --- |
 | Cheapest mix of regular housekeepers and overtime hours | Differentiation (critical points, discriminant) | Done |
-| Waiters needed at each hour, and whether a fixed roster works | Integration | Planned |
-| How long staff stay and what turnover costs | Geometric series | Planned |
+| Waiters needed at each hour, and whether a fixed roster works | Integration | Done |
+| How long staff stay and what turnover costs | Geometric series | Done |
 | Months that need temporary staff | DFT, Fourier series, DCT | Planned |
 
 See [`BACKLOG.md`](BACKLOG.md) for the full roadmap.
@@ -54,6 +54,37 @@ Hotel with 60 rooms
 Housekeepers and overtime (thousand LKR per day)
   optimum: x* = 14.40, y* = 8.80, C = 246.40 (minimum, D = 20)
   whole plan: 14 housekeepers, 9 overtime hours, C = 247.00, penalty = 0.60
+
+Waiters across the day (12 hours from opening)
+  demand: w(t) = 4 + 11*t(12 - t)/36
+  peak: 15.00 waiters at t = 6 (maximum, w'' = -0.611)
+  total: 136.00 staff-hours, wage cost LKR 61,200
+  roster of 12 is not enough from t = 2.87 to 9.13
+  understaffed = 12.53, idle = 20.53 staff-hours (balance ok)
+  checks: SymPy 136, quad 136.00, trapezoid (32 strips) 135.91
+
+Staff turnover (expected tenure 1/(1 - r))
+  department        r    tenure  terms for 99%
+  kitchen        0.70   3.33 yr             13
+  front desk     0.80   5.00 yr             21
+  housekeeping   0.90  10.00 yr             44
+  housekeeping hires: 14.40 x (1 - 0.90) = 1.44 a year, LKR 144,000 at LKR 100,000 per hire
+```
+
+The waiter section works out the total staff-hours three ways (closed form, SymPy and
+`scipy.integrate.quad`) plus a hand-written trapezoid rule, and checks that
+`total − understaffed + idle` comes back to the `12n` hours the roster is paid for.
+
+The turnover section treats years of service as the geometric series
+`1 + r + r² + … = 1/(1 − r)`, where `r` is the chance someone stays another year. It only
+converges for `|r| < 1`, so a retention rate of 1 or more is rejected. "Terms for 99%" is
+the first `n` with `rⁿ ≤ 0.01`, the point where the partial sum `Sₙ` reaches 99% of the
+limit. Yearly hires are `x* · (1 − r)` for the housekeepers the cost model recommends.
+The problem leaves the cost of one hire open, so the report uses LKR 100,000 as a
+placeholder; pass your own figure with `--cost-per-hire`:
+
+```bash
+python -m hotel_workforce --rooms 60 --cost-per-hire 150000
 ```
 
 ## Tests
@@ -72,6 +103,7 @@ hotel_workforce/
   params.py   parameters derived from R
   cost.py     Section 1: housekeeper and overtime optimisation
   waiters.py  Section 2A: waiter demand curve
+  turnover.py Section 2B: staff tenure and turnover
   cli.py      command-line report
 tests/        pytest suite
 docs/         original problem statement
