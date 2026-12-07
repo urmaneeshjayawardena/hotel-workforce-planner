@@ -104,6 +104,7 @@ hotel_workforce/
   cost.py     Section 1: housekeeper and overtime optimisation
   waiters.py  Section 2A: waiter demand curve
   turnover.py Section 2B: staff tenure and turnover
+  seasonality.py Section 3: monthly occupancy and rooms sold
   cli.py      command-line report
 tests/        pytest suite
 docs/         original problem statement

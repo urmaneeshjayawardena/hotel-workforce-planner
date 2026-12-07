@@ -25,7 +25,7 @@ commit that delivers the item.
 
 ## Section 3: Transforms (seasonality)
 
-- [ ] Add a `seasonality` module with rooms sold per night from monthly occupancy
+- [x] Add a `seasonality` module with rooms sold per night from monthly occupancy
 - [ ] Compute the DFT with NumPy and report the dominant non-zero frequency as a cycle length in months
 - [ ] Compute Fourier series coefficients `a0`, `an`, `bn` from the monthly data
 - [ ] Rebuild the occupancy curve from the first 1, 2 and 3 harmonics and report the fit error
