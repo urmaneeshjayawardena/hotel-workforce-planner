@@ -87,6 +87,27 @@ placeholder; pass your own figure with `--cost-per-hire`:
 python -m hotel_workforce --rooms 60 --cost-per-hire 150000
 ```
 
+`--json` prints the same results as JSON, with full precision, for use in other tools:
+
+```bash
+python -m hotel_workforce --rooms 60 --json
+```
+
+`--config FILE` reads overrides for the defaults from a TOML file. Both settings are
+optional, and anything else in the file is reported as an error rather than ignored:
+
+```toml
+wage_lkr = 500
+occupancy = [80, 84, 72, 66, 50, 45, 62, 70, 55, 60, 68, 92]
+```
+
+`wage_lkr` is the waiters' hourly wage behind the daily wage cost, and `occupancy` is
+the twelve monthly percentages, January first, that the seasonality section works from.
+
+```bash
+python -m hotel_workforce --rooms 60 --config hotel.toml
+```
+
 ## Tests
 
 ```bash
@@ -95,6 +116,9 @@ python -m pytest
 
 The tests check the code against the worked tables in the problem statement for
 R = 15, 60 and 150.
+
+GitHub Actions runs the same suite on Python 3.12 and 3.13 for every push and pull
+request.
 
 ## Project layout
 
@@ -105,6 +129,7 @@ hotel_workforce/
   waiters.py  Section 2A: waiter demand curve
   turnover.py Section 2B: staff tenure and turnover
   cli.py      command-line report
+  config.py   TOML overrides for wage and occupancy
 tests/        pytest suite
 docs/         original problem statement
 ```
