@@ -117,6 +117,9 @@ python -m pytest
 The tests check the code against the worked tables in the problem statement for
 R = 15, 60 and 150.
 
+GitHub Actions runs the same suite on Python 3.12 and 3.13 for every push and pull
+request.
+
 ## Project layout
 
 ```

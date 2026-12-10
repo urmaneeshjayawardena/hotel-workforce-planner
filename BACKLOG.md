@@ -50,4 +50,4 @@ commit that delivers the item.
 - [x] Add a `--json` option that prints the full report as JSON
 - [x] Load occupancy and wage overrides from a TOML config file
 - [ ] Add a Jupyter notebook that walks through all sections with a single `R` cell
-- [ ] Add a GitHub Actions workflow that runs the tests on every push
+- [x] Add a GitHub Actions workflow that runs the tests on every push
