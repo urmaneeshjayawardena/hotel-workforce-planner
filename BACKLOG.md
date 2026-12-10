@@ -48,6 +48,6 @@ commit that delivers the item.
 
 - [ ] Add a `--save-plots DIR` option to write every figure to disk
 - [x] Add a `--json` option that prints the full report as JSON
-- [ ] Load occupancy and wage overrides from a TOML config file
+- [x] Load occupancy and wage overrides from a TOML config file
 - [ ] Add a Jupyter notebook that walks through all sections with a single `R` cell
 - [ ] Add a GitHub Actions workflow that runs the tests on every push

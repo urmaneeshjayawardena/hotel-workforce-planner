@@ -106,3 +106,32 @@ def test_json_option_prints_the_report_data(capsys):
 
     printed = json.loads(capsys.readouterr().out)
     assert printed == json.loads(json.dumps(build_report_data(150)))
+
+
+def test_config_wage_changes_the_waiter_cost(tmp_path, capsys):
+    config = tmp_path / "hotel.toml"
+    config.write_text("wage_lkr = 500\n", encoding="utf-8")
+
+    main(["--rooms", "60", "--config", str(config)])
+
+    assert "wage cost LKR 68,000" in capsys.readouterr().out
+
+
+def test_config_occupancy_reaches_the_json_report(tmp_path, capsys):
+    config = tmp_path / "hotel.toml"
+    config.write_text(f"occupancy = {[50] * 11 + [100]}\n", encoding="utf-8")
+
+    main(["--json", "--config", str(config)])
+
+    assert json.loads(capsys.readouterr().out)["parameters"]["occupancy"][-1] == 100
+
+
+def test_bad_config_is_a_usage_error(tmp_path, capsys):
+    config = tmp_path / "hotel.toml"
+    config.write_text("wages = 500\n", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--config", str(config)])
+
+    assert exit_info.value.code == 2
+    assert "unknown setting: wages" in capsys.readouterr().err

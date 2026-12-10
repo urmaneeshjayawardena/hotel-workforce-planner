@@ -5,6 +5,7 @@ import json
 from dataclasses import asdict
 
 from . import cost, turnover, waiters
+from .config import ConfigError, apply_overrides, load_overrides
 from .params import HotelParams, from_rooms
 
 # The trapezoid error is 8A/n^2, under a quarter of a staff-hour at 32 strips
@@ -13,9 +14,11 @@ TRAPEZOID_STRIPS = 32
 
 
 def build_report(
-    rooms: int, cost_per_hire_lkr: float = turnover.DEFAULT_COST_PER_HIRE_LKR
+    rooms: int,
+    cost_per_hire_lkr: float = turnover.DEFAULT_COST_PER_HIRE_LKR,
+    overrides: dict | None = None,
 ) -> str:
-    params = from_rooms(rooms)
+    params = apply_overrides(from_rooms(rooms), overrides)
     sections = [
         _cost_section(params),
         _waiter_section(params),
@@ -25,10 +28,12 @@ def build_report(
 
 
 def build_report_data(
-    rooms: int, cost_per_hire_lkr: float = turnover.DEFAULT_COST_PER_HIRE_LKR
+    rooms: int,
+    cost_per_hire_lkr: float = turnover.DEFAULT_COST_PER_HIRE_LKR,
+    overrides: dict | None = None,
 ) -> dict:
     """The same results as build_report, as plain data for --json."""
-    params = from_rooms(rooms)
+    params = apply_overrides(from_rooms(rooms), overrides)
     return {
         "rooms": params.rooms,
         "parameters": {
@@ -39,6 +44,7 @@ def build_report_data(
             "base_waiters": params.base_waiters,
             "roster": params.roster,
             "wage_lkr": params.wage_lkr,
+            "occupancy": list(params.occupancy),
         },
         "housekeeping": {
             "optimum": asdict(cost.optimise(params)),
@@ -164,13 +170,22 @@ def main(argv=None) -> None:
         help="cost of replacing one member of staff, in LKR",
     )
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
+    parser.add_argument(
+        "--config", metavar="FILE", help="TOML file overriding wage_lkr and occupancy"
+    )
     args = parser.parse_args(argv)
     if args.cost_per_hire < 0:
         parser.error("--cost-per-hire must not be negative")
+    try:
+        overrides = load_overrides(args.config) if args.config else None
+    except ConfigError as error:
+        parser.error(str(error))
+
     if args.json:
-        print(json.dumps(build_report_data(args.rooms, args.cost_per_hire), indent=2))
+        data = build_report_data(args.rooms, args.cost_per_hire, overrides)
+        print(json.dumps(data, indent=2))
     else:
-        print(build_report(args.rooms, args.cost_per_hire))
+        print(build_report(args.rooms, args.cost_per_hire, overrides))
 
 
 if __name__ == "__main__":
