@@ -87,6 +87,12 @@ placeholder; pass your own figure with `--cost-per-hire`:
 python -m hotel_workforce --rooms 60 --cost-per-hire 150000
 ```
 
+`--json` prints the same results as JSON, with full precision, for use in other tools:
+
+```bash
+python -m hotel_workforce --rooms 60 --json
+```
+
 ## Tests
 
 ```bash

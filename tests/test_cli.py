@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from hotel_workforce.cli import build_report, main
+from hotel_workforce.cli import build_report, build_report_data, main
 
 
 def test_report_shows_optimum_and_whole_plan():
@@ -70,3 +72,37 @@ def test_negative_cost_per_hire_is_a_usage_error(capsys):
 
     assert exit_info.value.code == 2
     assert "--cost-per-hire must not be negative" in capsys.readouterr().err
+
+
+def test_report_data_matches_the_problem_table():
+    data = build_report_data(60)
+
+    assert data["rooms"] == 60
+    assert data["parameters"]["roster"] == 12
+    assert data["housekeeping"]["optimum"]["x"] == pytest.approx(14.4)
+    assert data["housekeeping"]["whole_plan"]["housekeepers"] == 14
+    assert data["waiters"]["total_staff_hours"] == 136
+    assert data["waiters"]["daily_wage_cost_lkr"] == 61_200
+    assert data["waiters"]["shortfall"]["start"] == pytest.approx(2.87, abs=0.005)
+    assert data["waiters"]["understaffed_hours"] == pytest.approx(12.53, abs=0.005)
+    assert data["waiters"]["balance_ok"] is True
+    assert data["waiters"]["checks"]["sympy"] == "136"
+    assert [row["terms_for_99"] for row in data["turnover"]["departments"]] == [13, 21, 44]
+
+
+def test_report_data_turnover_follows_cost_per_hire():
+    housekeeping = build_report_data(60, cost_per_hire_lkr=50_000)["turnover"]["housekeeping"]
+
+    assert housekeeping["hires_per_year"] == pytest.approx(1.44)
+    assert housekeeping["annual_cost_lkr"] == pytest.approx(72_000)
+
+
+def test_report_data_has_no_shortfall_when_the_roster_covers_the_day():
+    assert build_report_data(4)["waiters"]["shortfall"] is None
+
+
+def test_json_option_prints_the_report_data(capsys):
+    main(["--rooms", "150", "--json"])
+
+    printed = json.loads(capsys.readouterr().out)
+    assert printed == json.loads(json.dumps(build_report_data(150)))

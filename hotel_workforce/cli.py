@@ -1,6 +1,8 @@
 """Command-line report: python -m hotel_workforce --rooms 60"""
 
 import argparse
+import json
+from dataclasses import asdict
 
 from . import cost, turnover, waiters
 from .params import HotelParams, from_rooms
@@ -20,6 +22,63 @@ def build_report(
         _turnover_section(params, cost_per_hire_lkr),
     ]
     return "\n\n".join(sections)
+
+
+def build_report_data(
+    rooms: int, cost_per_hire_lkr: float = turnover.DEFAULT_COST_PER_HIRE_LKR
+) -> dict:
+    """The same results as build_report, as plain data for --json."""
+    params = from_rooms(rooms)
+    return {
+        "rooms": params.rooms,
+        "parameters": {
+            "a": params.a,
+            "b": params.b,
+            "c": params.c,
+            "peak_waiters": params.peak_waiters,
+            "base_waiters": params.base_waiters,
+            "roster": params.roster,
+            "wage_lkr": params.wage_lkr,
+        },
+        "housekeeping": {
+            "optimum": asdict(cost.optimise(params)),
+            "whole_plan": asdict(cost.best_whole_plan(params)),
+        },
+        "waiters": _waiter_data(params),
+        "turnover": _turnover_data(params, cost_per_hire_lkr),
+    }
+
+
+def _waiter_data(params: HotelParams) -> dict:
+    window = waiters.shortfall_window(params)
+    return {
+        "base": waiters.base_demand(params),
+        "amplitude": waiters.amplitude(params),
+        "peak": asdict(waiters.peak(params)),
+        "total_staff_hours": waiters.total_staff_hours(params),
+        "daily_wage_cost_lkr": waiters.daily_wage_cost(params),
+        "shortfall": None if window is None else {**asdict(window), "hours": window.hours},
+        "understaffed_hours": waiters.understaffed_hours(params),
+        "idle_hours": waiters.idle_hours(params),
+        "balance_ok": waiters.staff_hours_balance(params),
+        "checks": {
+            # SymPy's exact value, kept as text so JSON never turns it into a float.
+            "sympy": str(waiters.sympy_staff_hours(params)),
+            "quad": asdict(waiters.quad_staff_hours(params)),
+            "trapezoid": {
+                "strips": TRAPEZOID_STRIPS,
+                "estimate": waiters.trapezoid_staff_hours(params, TRAPEZOID_STRIPS),
+            },
+        },
+    }
+
+
+def _turnover_data(params: HotelParams, cost_per_hire_lkr: float) -> dict:
+    housekeeping = turnover.housekeeping_turnover(params, cost_per_hire_lkr=cost_per_hire_lkr)
+    return {
+        "departments": [asdict(row) for row in turnover.department_tenures()],
+        "housekeeping": {**asdict(housekeeping), "annual_cost_lkr": housekeeping.annual_cost_lkr},
+    }
 
 
 def _cost_section(params: HotelParams) -> str:
@@ -104,10 +163,14 @@ def main(argv=None) -> None:
         default=turnover.DEFAULT_COST_PER_HIRE_LKR,
         help="cost of replacing one member of staff, in LKR",
     )
+    parser.add_argument("--json", action="store_true", help="print the report as JSON")
     args = parser.parse_args(argv)
     if args.cost_per_hire < 0:
         parser.error("--cost-per-hire must not be negative")
-    print(build_report(args.rooms, args.cost_per_hire))
+    if args.json:
+        print(json.dumps(build_report_data(args.rooms, args.cost_per_hire), indent=2))
+    else:
+        print(build_report(args.rooms, args.cost_per_hire))
 
 
 if __name__ == "__main__":
